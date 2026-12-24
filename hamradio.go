@@ -4,6 +4,7 @@ package hamradio
 import (
 	"fmt"
 	"math"
+	"slices"
 )
 
 // Frequency represents a frequency in Hz.
@@ -57,10 +58,10 @@ func (l DB) String() string {
 
 // ToSUnit converts this value in dB into the corresponding S-unit (S0 - S9).
 func (l DB) ToSUnit() (s int, unit SUnit, add DB) {
-	for i := len(SUnits) - 1; i >= 0; i-- {
-		if l >= DB(SUnits[i]) {
+	for i, SUnit := range slices.Backward(SUnits) {
+		if l >= DB(SUnit) {
 			s = i
-			unit = SUnits[i]
+			unit = SUnit
 			add = l - DB(unit)
 			return s, unit, add
 		}

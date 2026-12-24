@@ -1,6 +1,6 @@
 module github.com/ftl/hamradio
 
-go 1.19
+go 1.27
 
 require (
 	github.com/ftl/localcopy v0.0.0-20190616142648-8915fb81f0d9
