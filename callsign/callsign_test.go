@@ -21,6 +21,7 @@ func TestParse(t *testing.T) {
 		{"3DA0RU", Callsign{Prefix: "", BaseCall: "3DA0RU", Suffix: "", WorkingCondition: ""}, true},
 		{"", Callsign{}, false},
 		{"DLABC", Callsign{}, false},
+		{"DL1ABCDL1ABC", Callsign{}, false},
 	}
 
 	for _, testCase := range testCases {

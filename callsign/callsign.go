@@ -20,7 +20,12 @@ type Callsign struct {
 
 var NoCallsign Callsign = Callsign{}
 
-var parseCallsignExpression = regexp.MustCompile(`\b(?:([A-Z0-9]+)/)?((?:[A-Z]|[A-Z][A-Z]|[0-9][A-Z]|[0-9][A-Z][A-Z])[0-9][A-Z0-9]*[A-Z])(?:/([A-Z0-9]+))?(?:/(P|A|M|MM|AM))?\b`)
+// basic callsign:
+//   prefix [A-Z0-9]?[A-Z][A-Z]?
+//   number [0-9]+
+//   suffix [A-Z]+
+
+var parseCallsignExpression = regexp.MustCompile(`\b(?:([A-Z0-9]?[A-Z][A-Z]?)/)?((?:[A-Z0-9]?[A-Z][A-Z]?)[0-9]+[A-Z]+)(?:/([A-Z0-9]?[A-Z]?))?(?:/(P|A|M|MM|AM))?\b`)
 var callsignWorkingConditions = map[string]bool{
 	"P":  true,
 	"A":  true,
