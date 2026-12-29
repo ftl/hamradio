@@ -4,7 +4,6 @@ package callsign
 import (
 	"bytes"
 	"fmt"
-	"regexp"
 	"strings"
 )
 
@@ -20,13 +19,6 @@ type Callsign struct {
 }
 
 var NoCallsign Callsign = Callsign{}
-
-// basic callsign:
-//   prefix [0-9]?[A-Z]{1,2}
-//   number [0-9]+
-//   suffix [A-Z]+
-
-var parseCallsignExpression = regexp.MustCompile(`\b(?:([0-9]?[A-Z]{1,2})/)?((?:[0-9]?[A-Z]{1,2})[0-9]+[A-Z]+)(?:/([0-9]|[0-9]?[A-Z]{1,2}))?(?:/(P|A|M|MM|AM))?\b`)
 
 // MustParse parses a callsign from a string. The function panics if the parsing fails.
 func MustParse(s string) Callsign {
@@ -75,15 +67,19 @@ func (callsign Callsign) String() string {
 
 // FindAll returns all callsigns that are contained in the given string.
 func FindAll(s string) []Callsign {
-	normalString := strings.ToUpper(strings.TrimSpace(s))
-	matches := parseCallsignExpression.FindAllStringSubmatch(normalString, -1)
+	tokens := strings.FieldsFunc(strings.ToUpper(s), isTokenSeparator)
 
-	callsigns := make([]Callsign, 0, len(matches))
-	for _, match := range matches {
-		callsign, err := Parse(match[0])
+	callsigns := make([]Callsign, 0, len(tokens))
+	for _, token := range tokens {
+		callsign, err := Parse(token)
 		if err == nil {
 			callsigns = append(callsigns, callsign)
 		}
 	}
 	return callsigns
+}
+
+func isTokenSeparator(r rune) bool {
+	isCallsignRune := (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '/'
+	return !isCallsignRune
 }

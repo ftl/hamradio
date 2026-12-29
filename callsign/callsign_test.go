@@ -113,8 +113,11 @@ func TestFindAll(t *testing.T) {
 	}{
 		{"", 0},
 		{"DL1ABC", 1},
-		{"DL1ABCDL1ABC", 1},
+		{"DL1ABCDL1ABC", 0},
 		{"DL1ABC DL1ABC", 2},
+		{"DL1ABC,K1ABC", 2},
+		{"cq de dl1abc/p k", 1},
+		{"TNX 5NN DL1ABC", 1},
 	}
 
 	for _, testCase := range testCases {
@@ -123,4 +126,13 @@ func TestFindAll(t *testing.T) {
 			t.Errorf("expected %d, but got %v", testCase.count, found)
 		}
 	}
+}
+
+func TestFindAll_KeepsAllParts(t *testing.T) {
+	found := FindAll("QRV W6/DL1ABC AND N8BJQ/KH9")
+
+	assert.Equal(t, []Callsign{
+		{Prefix: "W6", BaseCall: "DL1ABC"},
+		{BaseCall: "N8BJQ", Suffix: "KH9"},
+	}, found)
 }
