@@ -2,6 +2,9 @@ package callsign
 
 import (
 	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParse(t *testing.T) {
@@ -19,29 +22,65 @@ func TestParse(t *testing.T) {
 		{"K/DL1ABC/9", Callsign{Prefix: "K", BaseCall: "DL1ABC", CallArea: "9", WorkingCondition: ""}, true},
 		{"DL1ABC", Callsign{Prefix: "", BaseCall: "DL1ABC", Suffix: "", WorkingCondition: ""}, true},
 		{"3DA0RU", Callsign{Prefix: "", BaseCall: "3DA0RU", Suffix: "", WorkingCondition: ""}, true},
+		{" dl1abc/p ", Callsign{BaseCall: "DL1ABC", WorkingCondition: "P"}, true},
 		{"", Callsign{}, false},
 		{"DLABC", Callsign{}, false},
 		{"DL1ABCDL1ABC", Callsign{}, false},
-		{"TNX5NN", Callsign{}, false},
+		// TN (Congo) is a valid prefix. Parse does not check if the letter run before the digit is plausible.
+		// CW artifacts like TNX5NN must be filtered by the application.
+		{"TNX5NN", Callsign{BaseCall: "TNX5NN"}, true},
+		// OEM is a valid Austrian special prefix. cty.dat does not list it, but OE matches.
+		{"OEM3SGU", Callsign{BaseCall: "OEM3SGU"}, true},
+
+		{"W6/DL1ABC", Callsign{Prefix: "W6", BaseCall: "DL1ABC"}, true},
+		{"DL1ABC/KH6", Callsign{BaseCall: "DL1ABC", Suffix: "KH6"}, true},
+		{"VP2E/K1ABC", Callsign{Prefix: "VP2E", BaseCall: "K1ABC"}, true},
+		{"W1AW/VP2E", Callsign{BaseCall: "W1AW", Suffix: "VP2E"}, true},
+		{"VP2E", Callsign{BaseCall: "VP2E"}, true},
+		{"BA8X", Callsign{BaseCall: "BA8X"}, true},
+		{"4UNR", Callsign{BaseCall: "4UNR"}, true},
+		{"LU1ZA/P", Callsign{BaseCall: "LU1ZA", WorkingCondition: "P"}, true},
+		{"KH6/LU1ZA", Callsign{Prefix: "KH6", BaseCall: "LU1ZA"}, true},
+		{"KC4/KL5SE", Callsign{Prefix: "KC4", BaseCall: "KL5SE"}, true},
+		{"EA6SX/8", Callsign{BaseCall: "EA6SX", CallArea: "8"}, true},
+		{"K9CS/KH8S", Callsign{BaseCall: "K9CS", Suffix: "KH8S"}, true},
+		{"W1AW/7AZ", Callsign{BaseCall: "W1AW", Suffix: "7AZ"}, true},
+		{"LU1ALF/D", Callsign{BaseCall: "LU1ALF", Suffix: "D"}, true},
+		{"K1ABC/MM", Callsign{BaseCall: "K1ABC", WorkingCondition: "MM"}, true},
+		{"MM/K1ABC", Callsign{Prefix: "MM", BaseCall: "K1ABC"}, true},
+		{"K1ABC/B", Callsign{BaseCall: "K1ABC", WorkingCondition: "B"}, true},
+		{"K1ABC/QRP", Callsign{BaseCall: "K1ABC", WorkingCondition: "QRP"}, true},
+		{"K1ABC/LH", Callsign{BaseCall: "K1ABC", WorkingCondition: "LH"}, true},
+
+		{"LU9XYZ/D", Callsign{}, false},
+		{"K1ABC/QQ", Callsign{}, false},
+		{"Q1ABC", Callsign{}, false},
+		{"P", Callsign{}, false},
+		{"9/K1ABC", Callsign{}, false},
+		{"DL1ABC/22", Callsign{}, false},
+		{"DL1ABC/OE2XYZ", Callsign{}, false},
+		{"VP2E/BA8X", Callsign{}, false},
+		{"DL1ABC/P/M", Callsign{}, false},
+		{"K1ABC/KH6/2", Callsign{}, false},
+		{"K/DL1ABC/KH6", Callsign{}, false},
+		{"K/DL1ABC/KH6/9/P", Callsign{}, false},
+		{"DL1ABC//P", Callsign{}, false},
+		{"DL1 ABC", Callsign{}, false},
 	}
 
 	for _, testCase := range testCases {
-		actual, err := Parse(testCase.callsign)
-		if testCase.valid {
-			if err != nil {
-				t.Errorf("parsing failed: %v", err)
-				continue
+		t.Run(testCase.callsign, func(t *testing.T) {
+			actual, err := Parse(testCase.callsign)
+			if testCase.valid {
+				require.NoError(t, err)
+				assert.Equal(t, testCase.expected, actual)
+			} else {
+				assert.Error(t, err)
 			}
-			if actual != testCase.expected {
-				t.Errorf("expected %v, but got %v", testCase.expected, actual)
-			}
-		} else {
-			if err == nil {
-				t.Errorf("%v should raise an error", testCase.callsign)
-			}
-		}
+		})
 	}
 }
+
 func TestCallsignToString(t *testing.T) {
 	testCases := []struct {
 		callsign Callsign

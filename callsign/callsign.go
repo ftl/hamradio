@@ -27,14 +27,6 @@ var NoCallsign Callsign = Callsign{}
 //   suffix [A-Z]+
 
 var parseCallsignExpression = regexp.MustCompile(`\b(?:([0-9]?[A-Z]{1,2})/)?((?:[0-9]?[A-Z]{1,2})[0-9]+[A-Z]+)(?:/([0-9]|[0-9]?[A-Z]{1,2}))?(?:/(P|A|M|MM|AM))?\b`)
-var callAreaExpression = regexp.MustCompile(`^[0-9]$`)
-var callsignWorkingConditions = map[string]bool{
-	"P":  true,
-	"A":  true,
-	"M":  true,
-	"MM": true,
-	"AM": true,
-}
 
 // MustParse parses a callsign from a string. The function panics if the parsing fails.
 func MustParse(s string) Callsign {
@@ -47,31 +39,15 @@ func MustParse(s string) Callsign {
 
 // Parse parses a callsign from a string.
 func Parse(s string) (Callsign, error) {
-	normalString := strings.ToUpper(strings.TrimSpace(s))
-	if !parseCallsignExpression.MatchString(normalString) {
+	prefixes, err := getDefaultPrefixes()
+	if err != nil {
+		return Callsign{}, err
+	}
+	result, ok := parse(strings.ToUpper(strings.TrimSpace(s)), prefixes)
+	if !ok {
 		return Callsign{}, fmt.Errorf("%q is not a valid callsign", s)
 	}
-
-	matches := parseCallsignExpression.FindAllStringSubmatch(normalString, 1)
-	if len(matches[0][0]) != len(normalString) {
-		return Callsign{}, fmt.Errorf("%q is not a valid callsign", s)
-	}
-
-	callsign := Callsign{
-		Prefix:           matches[0][1],
-		BaseCall:         matches[0][2],
-		Suffix:           matches[0][3],
-		WorkingCondition: matches[0][4],
-	}
-
-	if _, ok := callsignWorkingConditions[callsign.Suffix]; ok && callsign.WorkingCondition == "" {
-		callsign.Suffix, callsign.WorkingCondition = callsign.WorkingCondition, callsign.Suffix
-	}
-	if callAreaExpression.MatchString(callsign.Suffix) {
-		callsign.Suffix, callsign.CallArea = "", callsign.Suffix
-	}
-
-	return callsign, nil
+	return result, nil
 }
 
 func (callsign Callsign) String() string {
