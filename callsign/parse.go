@@ -30,7 +30,7 @@ type classifiedPart struct {
 	class dxcc.MatchClass
 }
 
-func parse(s string, prefixes *dxcc.Prefixes) (Callsign, bool) {
+func parse(s string, prefixes PrefixDatabase) (Callsign, bool) {
 	parts, ok := splitParts(s)
 	if !ok {
 		return Callsign{}, false
@@ -76,7 +76,7 @@ func splitTrailingParts(parts []string) (rest []string, callArea string, working
 	return rest, callArea, workingCondition
 }
 
-func classifyParts(parts []string, prefixes *dxcc.Prefixes) []classifiedPart {
+func classifyParts(parts []string, prefixes PrefixDatabase) []classifiedPart {
 	result := make([]classifiedPart, len(parts))
 	for i, part := range parts {
 		class, _ := prefixes.Lookup(part)
@@ -134,7 +134,7 @@ func joinParts(parts []classifiedPart) string {
 	return strings.Join(values, "/")
 }
 
-func isExactMatch(s string, prefixes *dxcc.Prefixes) bool {
+func isExactMatch(s string, prefixes PrefixDatabase) bool {
 	class, _ := prefixes.Lookup(s)
 	return class == dxcc.ExactMatch
 }

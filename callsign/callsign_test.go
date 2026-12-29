@@ -168,3 +168,19 @@ func TestFindAll_KeepsAllParts(t *testing.T) {
 		{BaseCall: "N8BJQ", Suffix: "KH9"},
 	}, found)
 }
+
+type emptyPrefixDatabase struct{}
+
+func (emptyPrefixDatabase) Lookup(string) (dxcc.MatchClass, []dxcc.Prefix) { return dxcc.NoMatch, nil }
+func (emptyPrefixDatabase) Find(string) ([]dxcc.Prefix, bool)              { return nil, false }
+func (emptyPrefixDatabase) FindARRLCompliant(string) ([]dxcc.Prefix, bool) { return nil, false }
+
+func TestParser_UsesTheGivenPrefixDatabase(t *testing.T) {
+	parser := NewParser(emptyPrefixDatabase{})
+
+	_, err := parser.Parse("DL1ABC")
+	assert.Error(t, err)
+
+	_, found := parser.Entity(Callsign{BaseCall: "DL1ABC"})
+	assert.False(t, found)
+}

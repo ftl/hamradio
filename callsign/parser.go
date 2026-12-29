@@ -7,11 +7,17 @@ import (
 	"github.com/ftl/hamradio/dxcc"
 )
 
-type Parser struct {
-	prefixes *dxcc.Prefixes
+type PrefixDatabase interface {
+	Lookup(part string) (dxcc.MatchClass, []dxcc.Prefix)
+	Find(s string) ([]dxcc.Prefix, bool)
+	FindARRLCompliant(s string) ([]dxcc.Prefix, bool)
 }
 
-func NewParser(prefixes *dxcc.Prefixes) *Parser {
+type Parser struct {
+	prefixes PrefixDatabase
+}
+
+func NewParser(prefixes PrefixDatabase) *Parser {
 	return &Parser{prefixes: prefixes}
 }
 

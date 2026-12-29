@@ -25,7 +25,7 @@ func EntityARRLCompliant(callsign Callsign) ([]dxcc.Prefix, bool) {
 	return parser.EntityARRLCompliant(callsign)
 }
 
-func entity(callsign Callsign, prefixes *dxcc.Prefixes, onlyARRLCompliant bool) ([]dxcc.Prefix, bool) {
+func entity(callsign Callsign, prefixes PrefixDatabase, onlyARRLCompliant bool) ([]dxcc.Prefix, bool) {
 	find := prefixes.Find
 	if onlyARRLCompliant {
 		find = prefixes.FindARRLCompliant
@@ -46,7 +46,7 @@ func entity(callsign Callsign, prefixes *dxcc.Prefixes, onlyARRLCompliant bool) 
 	return find(callsign.BaseCall)
 }
 
-func lookupExactMatch(s string, prefixes *dxcc.Prefixes, onlyARRLCompliant bool) ([]dxcc.Prefix, bool) {
+func lookupExactMatch(s string, prefixes PrefixDatabase, onlyARRLCompliant bool) ([]dxcc.Prefix, bool) {
 	class, matches := prefixes.Lookup(s)
 	if class != dxcc.ExactMatch {
 		return nil, false
@@ -67,7 +67,7 @@ func arrlCompliantPrefixes(prefixes []dxcc.Prefix) []dxcc.Prefix {
 	return result
 }
 
-func lookupClass(part string, prefixes *dxcc.Prefixes) dxcc.MatchClass {
+func lookupClass(part string, prefixes PrefixDatabase) dxcc.MatchClass {
 	if part == "" {
 		return dxcc.NoMatch
 	}
@@ -75,7 +75,7 @@ func lookupClass(part string, prefixes *dxcc.Prefixes) dxcc.MatchClass {
 	return class
 }
 
-func callAreaKey(callsign Callsign, prefixes *dxcc.Prefixes) (string, bool) {
+func callAreaKey(callsign Callsign, prefixes PrefixDatabase) (string, bool) {
 	if callsign.CallArea == "" {
 		return "", false
 	}

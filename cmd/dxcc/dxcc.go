@@ -98,7 +98,7 @@ func main() {
 	}
 }
 
-func findPrefixes(prefixes *dxcc.Prefixes, s string) []dxcc.Prefix {
+func findPrefixes(prefixes callsign.PrefixDatabase, s string) []dxcc.Prefix {
 	parser := callsign.NewParser(prefixes)
 	call, err := parser.Parse(s)
 	if err != nil {
