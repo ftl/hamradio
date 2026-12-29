@@ -161,7 +161,7 @@ func parsePrefixesLine(line string, header dxccHeader) (prefixes []Prefix, lastL
 	return
 }
 
-var pseudoEntryExpression = regexp.MustCompile(`^VER(SION|[0-9]+)$`)
+var pseudoEntryExpression = regexp.MustCompile(`^VER(SION|[0-9]{8})$`)
 
 func isPseudoEntry(prefix Prefix) bool {
 	return prefix.NeedsExactMatch && pseudoEntryExpression.MatchString(prefix.Prefix)
