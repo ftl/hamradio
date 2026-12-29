@@ -49,6 +49,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/ftl/hamradio/callsign"
 	"github.com/ftl/hamradio/cfg"
 	"github.com/ftl/hamradio/dxcc"
 	"github.com/ftl/hamradio/latlon"
@@ -83,7 +84,8 @@ func main() {
 		log.Fatalf("cannot load configuration file: %v", err)
 	}
 
-	foundPrefixes, _ := prefixes.Find(os.Args[1])
+	callsign.SetDefaultPrefixes(prefixes)
+	foundPrefixes := findPrefixes(prefixes, os.Args[1])
 	loc, useLocator := parseLocator()
 	if !useLocator {
 		loc, useLocator = loadLocator(config)
@@ -95,6 +97,16 @@ func main() {
 		}
 		fmt.Println()
 	}
+}
+
+func findPrefixes(prefixes *dxcc.Prefixes, s string) []dxcc.Prefix {
+	call, err := callsign.Parse(s)
+	if err != nil {
+		result, _ := prefixes.Find(s)
+		return result
+	}
+	result, _ := callsign.Entity(call)
+	return result
 }
 
 func parseLocator() (locator.Locator, bool) {
