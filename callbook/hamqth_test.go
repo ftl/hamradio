@@ -12,7 +12,7 @@ func TestHamQTH_get(t *testing.T) {
 	testServer := httptest.NewServer(serveValidHamQTHRequest)
 	defer testServer.Close()
 
-	hamQTH := NewHamQTH("the_username", "the_password")
+	hamQTH := NewHamQTH("the_username", "the_password", newTestParser(t))
 	hamQTH.url = testServer.URL
 
 	info, err := hamQTH.get(map[string]string{})
@@ -60,7 +60,7 @@ func TestHamQTH_login(t *testing.T) {
 	}))
 	defer testServer.Close()
 
-	hamQTH := NewHamQTH("the_username", "the_password")
+	hamQTH := NewHamQTH("the_username", "the_password", newTestParser(t))
 	hamQTH.url = testServer.URL
 
 	err := hamQTH.login()
@@ -94,7 +94,7 @@ func TestHamQTH_Lookup(t *testing.T) {
 	testServer := httptest.NewServer(serveValidHamQTHRequest)
 	defer testServer.Close()
 
-	hamQTH := NewHamQTH("the_username", "the_password")
+	hamQTH := NewHamQTH("the_username", "the_password", newTestParser(t))
 	hamQTH.url = testServer.URL
 
 	hamQTH.sessionID = "timeout"

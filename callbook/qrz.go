@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ftl/hamradio/callsign"
 	"github.com/ftl/hamradio/dxcc"
 	"github.com/ftl/hamradio/latlon"
 	"github.com/ftl/hamradio/locator"
@@ -21,11 +20,12 @@ type QRZ struct {
 	password  string
 	sessionID string
 	url       string
+	parser    CallsignParser
 }
 
 // NewQRZ creates a new QRZ instance with the given username and password.
-func NewQRZ(username, password string) *QRZ {
-	return &QRZ{Username: username, password: password, url: "https://xmldata.qrz.com/xml/current/"}
+func NewQRZ(username, password string, parser CallsignParser) *QRZ {
+	return &QRZ{Username: username, password: password, url: "https://xmldata.qrz.com/xml/current/", parser: parser}
 }
 
 // Lookup looks up information about the given callsign.
@@ -56,7 +56,7 @@ func (qrz *QRZ) Lookup(callsign string) (Info, error) {
 		return Info{}, err
 	}
 
-	info, err := qrzCallsignToInfo(response.Callsign)
+	info, err := qrzCallsignToInfo(response.Callsign, qrz.parser)
 	if err != nil {
 		return Info{}, err
 	}
@@ -213,10 +213,10 @@ func (t qrzTimestamp) MarshalXML(e *xml.Encoder, start xml.StartElement) error {
 	return nil
 }
 
-func qrzCallsignToInfo(q *qrzCallsign) (Info, error) {
+func qrzCallsignToInfo(q *qrzCallsign, parser CallsignParser) (Info, error) {
 	var result Info
 	var err error
-	result.Callsign, err = callsign.Parse(q.Callsign)
+	result.Callsign, err = parser.Parse(q.Callsign)
 	if err != nil {
 		return Info{}, err
 	}

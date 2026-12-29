@@ -70,7 +70,9 @@ import (
 	"strings"
 
 	"github.com/ftl/hamradio/callbook"
+	"github.com/ftl/hamradio/callsign"
 	"github.com/ftl/hamradio/cfg"
+	"github.com/ftl/hamradio/dxcc"
 	"github.com/ftl/hamradio/latlon"
 	"github.com/ftl/hamradio/locator"
 )
@@ -91,7 +93,11 @@ func main() {
 		locator, useLocator = loadLocator(config)
 	}
 
-	callbooks := loadCallbooks(config)
+	prefixes, _, err := dxcc.DefaultPrefixes(false)
+	if err != nil {
+		log.Fatalf("cannot load DXCC prefixes: %v", err)
+	}
+	callbooks := loadCallbooks(config, callsign.NewParser(prefixes))
 	infos := lookup(os.Args[1], callbooks)
 	for name, info := range infos {
 		printInfo(name, info)
@@ -127,17 +133,17 @@ func loadLocator(config cfg.Configuration) (locator.Locator, bool) {
 	return loc, true
 }
 
-func loadCallbooks(config cfg.Configuration) map[string]callbook.Callbook {
+func loadCallbooks(config cfg.Configuration, parser callbook.CallsignParser) map[string]callbook.Callbook {
 	params := []struct {
 		name      string
 		configKey cfg.Key
 		factory   callbook.Factory
 	}{
 		{"HamQTH.com", cfg.Key("callbook.hamqth"), func(username, password string) callbook.Callbook {
-			return callbook.NewHamQTH(username, password)
+			return callbook.NewHamQTH(username, password, parser)
 		}},
 		{"QRZ.com", cfg.Key("callbook.qrz"), func(username, password string) callbook.Callbook {
-			return callbook.NewQRZ(username, password)
+			return callbook.NewQRZ(username, password, parser)
 		}},
 	}
 	callbooks := make(map[string]callbook.Callbook)

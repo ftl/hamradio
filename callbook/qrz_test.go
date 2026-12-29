@@ -13,7 +13,7 @@ func TestQRZ_get(t *testing.T) {
 	testServer := httptest.NewServer(serveValidQRZRequest)
 	defer testServer.Close()
 
-	qrz := NewQRZ("the_username", "the_password")
+	qrz := NewQRZ("the_username", "the_password", newTestParser(t))
 	qrz.url = testServer.URL
 
 	response, err := qrz.get(map[string]string{})
@@ -62,7 +62,7 @@ func TestQRZ_login(t *testing.T) {
 	}))
 	defer testServer.Close()
 
-	qrz := NewQRZ("the_username", "the_password")
+	qrz := NewQRZ("the_username", "the_password", newTestParser(t))
 	qrz.url = testServer.URL
 
 	err := qrz.login()
@@ -118,7 +118,7 @@ func TestQRZ_Lookup(t *testing.T) {
 	testServer := httptest.NewServer(serveValidQRZRequest)
 	defer testServer.Close()
 
-	qrz := NewQRZ("the_username", "the_password")
+	qrz := NewQRZ("the_username", "the_password", newTestParser(t))
 	qrz.url = testServer.URL
 
 	qrz.sessionID = "timeout"

@@ -27,6 +27,10 @@ type Info struct {
 	TimeOffset  dxcc.TimeOffset
 }
 
+type CallsignParser interface {
+	Parse(s string) (callsign.Callsign, error)
+}
+
 // Callbook defines the Lookup functionality in a callbook.
 type Callbook interface {
 	Lookup(callsign string) (Info, error)

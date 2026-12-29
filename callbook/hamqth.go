@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/ftl/hamradio/callsign"
 	"github.com/ftl/hamradio/dxcc"
 	"github.com/ftl/hamradio/latlon"
 	"github.com/ftl/hamradio/locator"
@@ -20,11 +19,12 @@ type HamQTH struct {
 	password  string
 	sessionID string
 	url       string
+	parser    CallsignParser
 }
 
 // NewHamQTH creates a new HamQTH instance with the given username and password.
-func NewHamQTH(username, password string) *HamQTH {
-	return &HamQTH{Username: username, password: password, url: "https://www.hamqth.com/xml.php"}
+func NewHamQTH(username, password string, parser CallsignParser) *HamQTH {
+	return &HamQTH{Username: username, password: password, url: "https://www.hamqth.com/xml.php", parser: parser}
 }
 
 // Lookup looks up information about the given callsign.
@@ -55,7 +55,7 @@ func (hamqth *HamQTH) Lookup(callsign string) (Info, error) {
 		return Info{}, err
 	}
 
-	info, err := hamqthSearchToInfo(response.Search)
+	info, err := hamqthSearchToInfo(response.Search, hamqth.parser)
 	if err != nil {
 		return Info{}, err
 	}
@@ -181,10 +181,10 @@ type hamqthSearch struct {
 	Vimeo            string   `xml:"vimeo"`
 }
 
-func hamqthSearchToInfo(h *hamqthSearch) (Info, error) {
+func hamqthSearchToInfo(h *hamqthSearch, parser CallsignParser) (Info, error) {
 	var result Info
 	var err error
-	result.Callsign, err = callsign.Parse(h.Callsign)
+	result.Callsign, err = parser.Parse(h.Callsign)
 	if err != nil {
 		return Info{}, err
 	}
