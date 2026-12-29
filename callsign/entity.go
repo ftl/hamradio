@@ -10,47 +10,75 @@ import (
 var basePrefixExpression = regexp.MustCompile(`^[0-9]?[A-Z]+`)
 
 func Entity(callsign Callsign) ([]dxcc.Prefix, bool) {
-	prefixes, err := getDefaultPrefixes()
+	parser, err := defaultParser()
 	if err != nil {
 		return nil, false
 	}
-	return entity(callsign, prefixes)
+	return parser.Entity(callsign)
 }
 
-func entity(callsign Callsign, prefixes *dxcc.Prefixes) ([]dxcc.Prefix, bool) {
-	if matches, ok := lookupExactMatch(strings.ToUpper(callsign.String()), prefixes); ok {
-		return matches, true
+func EntityARRLCompliant(callsign Callsign) ([]dxcc.Prefix, bool) {
+	parser, err := defaultParser()
+	if err != nil {
+		return nil, false
 	}
-	if matches, ok := lookupLocation(callsign.Prefix, prefixes); ok {
-		return matches, true
-	}
-	if matches, ok := lookupLocation(callsign.Suffix, prefixes); ok {
-		return matches, true
-	}
-	if matches, ok := lookupCallArea(callsign, prefixes); ok {
-		return matches, true
-	}
-	return prefixes.Find(callsign.BaseCall)
+	return parser.EntityARRLCompliant(callsign)
 }
 
-func lookupExactMatch(s string, prefixes *dxcc.Prefixes) ([]dxcc.Prefix, bool) {
+func entity(callsign Callsign, prefixes *dxcc.Prefixes, onlyARRLCompliant bool) ([]dxcc.Prefix, bool) {
+	find := prefixes.Find
+	if onlyARRLCompliant {
+		find = prefixes.FindARRLCompliant
+	}
+
+	if matches, ok := lookupExactMatch(strings.ToUpper(callsign.String()), prefixes, onlyARRLCompliant); ok {
+		return matches, true
+	}
+	if isLocation(lookupClass(callsign.Prefix, prefixes)) {
+		return find(callsign.Prefix)
+	}
+	if isLocation(lookupClass(callsign.Suffix, prefixes)) {
+		return find(callsign.Suffix)
+	}
+	if key, ok := callAreaKey(callsign, prefixes); ok {
+		return find(key)
+	}
+	return find(callsign.BaseCall)
+}
+
+func lookupExactMatch(s string, prefixes *dxcc.Prefixes, onlyARRLCompliant bool) ([]dxcc.Prefix, bool) {
 	class, matches := prefixes.Lookup(s)
-	return matches, class == dxcc.ExactMatch
-}
-
-func lookupLocation(part string, prefixes *dxcc.Prefixes) ([]dxcc.Prefix, bool) {
-	if part == "" {
+	if class != dxcc.ExactMatch {
 		return nil, false
 	}
-	class, matches := prefixes.Lookup(part)
-	return matches, isLocation(class)
+	if onlyARRLCompliant {
+		matches = arrlCompliantPrefixes(matches)
+	}
+	return matches, len(matches) > 0
 }
 
-func lookupCallArea(callsign Callsign, prefixes *dxcc.Prefixes) ([]dxcc.Prefix, bool) {
+func arrlCompliantPrefixes(prefixes []dxcc.Prefix) []dxcc.Prefix {
+	var result []dxcc.Prefix
+	for _, prefix := range prefixes {
+		if !prefix.NotARRLCompliant {
+			result = append(result, prefix)
+		}
+	}
+	return result
+}
+
+func lookupClass(part string, prefixes *dxcc.Prefixes) dxcc.MatchClass {
+	if part == "" {
+		return dxcc.NoMatch
+	}
+	class, _ := prefixes.Lookup(part)
+	return class
+}
+
+func callAreaKey(callsign Callsign, prefixes *dxcc.Prefixes) (string, bool) {
 	if callsign.CallArea == "" {
-		return nil, false
+		return "", false
 	}
 	key := basePrefixExpression.FindString(callsign.BaseCall) + callsign.CallArea
-	class, matches := prefixes.Lookup(key)
-	return matches, class == dxcc.PrefixMatch
+	return key, lookupClass(key, prefixes) == dxcc.PrefixMatch
 }

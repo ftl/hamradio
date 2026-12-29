@@ -3,8 +3,10 @@ package callsign
 
 import (
 	"bytes"
-	"fmt"
 	"strings"
+	"sync"
+
+	"github.com/ftl/hamradio/dxcc"
 )
 
 // Callsign represents a callsign consisting of a base call, a prefix, a suffix, the call area and the working condition:
@@ -20,6 +22,14 @@ type Callsign struct {
 
 var NoCallsign Callsign = Callsign{}
 
+var defaultParser = sync.OnceValues(func() (*Parser, error) {
+	prefixes, _, err := dxcc.DefaultPrefixes(false)
+	if err != nil {
+		return nil, err
+	}
+	return NewParser(prefixes), nil
+})
+
 // MustParse parses a callsign from a string. The function panics if the parsing fails.
 func MustParse(s string) Callsign {
 	result, err := Parse(s)
@@ -31,15 +41,11 @@ func MustParse(s string) Callsign {
 
 // Parse parses a callsign from a string.
 func Parse(s string) (Callsign, error) {
-	prefixes, err := getDefaultPrefixes()
+	parser, err := defaultParser()
 	if err != nil {
 		return Callsign{}, err
 	}
-	result, ok := parse(strings.ToUpper(strings.TrimSpace(s)), prefixes)
-	if !ok {
-		return Callsign{}, fmt.Errorf("%q is not a valid callsign", s)
-	}
-	return result, nil
+	return parser.Parse(s)
 }
 
 func (callsign Callsign) String() string {
@@ -67,19 +73,9 @@ func (callsign Callsign) String() string {
 
 // FindAll returns all callsigns that are contained in the given string.
 func FindAll(s string) []Callsign {
-	tokens := strings.FieldsFunc(strings.ToUpper(s), isTokenSeparator)
-
-	callsigns := make([]Callsign, 0, len(tokens))
-	for _, token := range tokens {
-		callsign, err := Parse(token)
-		if err == nil {
-			callsigns = append(callsigns, callsign)
-		}
+	parser, err := defaultParser()
+	if err != nil {
+		return []Callsign{}
 	}
-	return callsigns
-}
-
-func isTokenSeparator(r rune) bool {
-	isCallsignRune := (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '/'
-	return !isCallsignRune
+	return parser.FindAll(s)
 }

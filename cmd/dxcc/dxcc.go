@@ -84,7 +84,6 @@ func main() {
 		log.Fatalf("cannot load configuration file: %v", err)
 	}
 
-	callsign.SetDefaultPrefixes(prefixes)
 	foundPrefixes := findPrefixes(prefixes, os.Args[1])
 	loc, useLocator := parseLocator()
 	if !useLocator {
@@ -100,12 +99,13 @@ func main() {
 }
 
 func findPrefixes(prefixes *dxcc.Prefixes, s string) []dxcc.Prefix {
-	call, err := callsign.Parse(s)
+	parser := callsign.NewParser(prefixes)
+	call, err := parser.Parse(s)
 	if err != nil {
 		result, _ := prefixes.Find(s)
 		return result
 	}
-	result, _ := callsign.Entity(call)
+	result, _ := parser.Entity(call)
 	return result
 }
 

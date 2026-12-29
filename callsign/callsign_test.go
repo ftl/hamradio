@@ -5,9 +5,37 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/ftl/hamradio/dxcc"
 )
 
+func newTestParser(t *testing.T) *Parser {
+	t.Helper()
+	prefixes, err := dxcc.EmbeddedPrefixes()
+	require.NoError(t, err)
+	return NewParser(prefixes)
+}
+
+func TestDefaultParser(t *testing.T) {
+	call, err := Parse("DL1ABC/P")
+	require.NoError(t, err)
+	assert.Equal(t, Callsign{BaseCall: "DL1ABC", WorkingCondition: "P"}, call)
+	assert.Equal(t, call, MustParse("DL1ABC/P"))
+
+	assert.Equal(t, []Callsign{call}, FindAll("CQ DE DL1ABC/P"))
+
+	entities, found := Entity(call)
+	require.True(t, found)
+	assert.Equal(t, "Fed. Rep. of Germany", entities[0].Name)
+
+	entities, found = EntityARRLCompliant(call)
+	require.True(t, found)
+	assert.Equal(t, "Fed. Rep. of Germany", entities[0].Name)
+}
+
 func TestParse(t *testing.T) {
+	parser := newTestParser(t)
+
 	testCases := []struct {
 		callsign string
 		expected Callsign
@@ -70,7 +98,7 @@ func TestParse(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.callsign, func(t *testing.T) {
-			actual, err := Parse(testCase.callsign)
+			actual, err := parser.Parse(testCase.callsign)
 			if testCase.valid {
 				require.NoError(t, err)
 				assert.Equal(t, testCase.expected, actual)
@@ -107,6 +135,8 @@ func TestCallsignToString(t *testing.T) {
 }
 
 func TestFindAll(t *testing.T) {
+	parser := newTestParser(t)
+
 	testCases := []struct {
 		s     string
 		count int
@@ -121,7 +151,7 @@ func TestFindAll(t *testing.T) {
 	}
 
 	for _, testCase := range testCases {
-		found := FindAll(testCase.s)
+		found := parser.FindAll(testCase.s)
 		if len(found) != testCase.count {
 			t.Errorf("expected %d, but got %v", testCase.count, found)
 		}
@@ -129,7 +159,9 @@ func TestFindAll(t *testing.T) {
 }
 
 func TestFindAll_KeepsAllParts(t *testing.T) {
-	found := FindAll("QRV W6/DL1ABC AND N8BJQ/KH9")
+	parser := newTestParser(t)
+
+	found := parser.FindAll("QRV W6/DL1ABC AND N8BJQ/KH9")
 
 	assert.Equal(t, []Callsign{
 		{Prefix: "W6", BaseCall: "DL1ABC"},
