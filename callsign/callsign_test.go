@@ -10,13 +10,13 @@ func TestParse(t *testing.T) {
 		expected Callsign
 		valid    bool
 	}{
-		{"K/DL1ABC/9/P", Callsign{Prefix: "K", BaseCall: "DL1ABC", Suffix: "9", WorkingCondition: "P"}, true},
-		{"DL1ABC/9/P", Callsign{Prefix: "", BaseCall: "DL1ABC", Suffix: "9", WorkingCondition: "P"}, true},
-		{"DL1ABC/9", Callsign{Prefix: "", BaseCall: "DL1ABC", Suffix: "9", WorkingCondition: ""}, true},
+		{"K/DL1ABC/9/P", Callsign{Prefix: "K", BaseCall: "DL1ABC", CallArea: "9", WorkingCondition: "P"}, true},
+		{"DL1ABC/9/P", Callsign{Prefix: "", BaseCall: "DL1ABC", CallArea: "9", WorkingCondition: "P"}, true},
+		{"DL1ABC/9", Callsign{Prefix: "", BaseCall: "DL1ABC", CallArea: "9", WorkingCondition: ""}, true},
 		{"DL1ABC/P", Callsign{Prefix: "", BaseCall: "DL1ABC", Suffix: "", WorkingCondition: "P"}, true},
 		{"K/DL1ABC/P", Callsign{Prefix: "K", BaseCall: "DL1ABC", Suffix: "", WorkingCondition: "P"}, true},
 		{"K/DL1ABC", Callsign{Prefix: "K", BaseCall: "DL1ABC", Suffix: "", WorkingCondition: ""}, true},
-		{"K/DL1ABC/9", Callsign{Prefix: "K", BaseCall: "DL1ABC", Suffix: "9", WorkingCondition: ""}, true},
+		{"K/DL1ABC/9", Callsign{Prefix: "K", BaseCall: "DL1ABC", CallArea: "9", WorkingCondition: ""}, true},
 		{"DL1ABC", Callsign{Prefix: "", BaseCall: "DL1ABC", Suffix: "", WorkingCondition: ""}, true},
 		{"3DA0RU", Callsign{Prefix: "", BaseCall: "3DA0RU", Suffix: "", WorkingCondition: ""}, true},
 		{"", Callsign{}, false},
@@ -55,6 +55,8 @@ func TestCallsignToString(t *testing.T) {
 		{Callsign{Prefix: "PRE", BaseCall: "BASE", Suffix: "", WorkingCondition: ""}, "PRE/BASE"},
 		{Callsign{Prefix: "PRE", BaseCall: "BASE", Suffix: "SUF", WorkingCondition: ""}, "PRE/BASE/SUF"},
 		{Callsign{Prefix: "", BaseCall: "BASE", Suffix: "", WorkingCondition: ""}, "BASE"},
+		{Callsign{Prefix: "PRE", BaseCall: "BASE", CallArea: "9", WorkingCondition: "WC"}, "PRE/BASE/9/wc"},
+		{Callsign{Prefix: "", BaseCall: "BASE", CallArea: "9", WorkingCondition: ""}, "BASE/9"},
 	}
 
 	for _, testCase := range testCases {

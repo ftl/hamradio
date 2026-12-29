@@ -8,13 +8,14 @@ import (
 	"strings"
 )
 
-// Callsign represents a callsign consisting of a base call, a prefix, a suffix and the working condition:
-// Prefix/BaseCall/Suffix/WorkingCondition: K/DL1ABC/9/p
-// Prefix, suffix and working condition are optional and may be empty.
+// Callsign represents a callsign consisting of a base call, a prefix, a suffix, the call area and the working condition:
+// Prefix/BaseCall/Suffix/CallArea/WorkingCondition: K/DL1ABC/9/p
+// Prefix, suffix, call area and working condition are optional and may be empty.
 type Callsign struct {
 	Prefix           string
 	BaseCall         string
 	Suffix           string
+	CallArea         string
 	WorkingCondition string
 }
 
@@ -26,6 +27,7 @@ var NoCallsign Callsign = Callsign{}
 //   suffix [A-Z]+
 
 var parseCallsignExpression = regexp.MustCompile(`\b(?:([0-9]?[A-Z]{1,2})/)?((?:[0-9]?[A-Z]{1,2})[0-9]+[A-Z]+)(?:/([0-9]|[0-9]?[A-Z]{1,2}))?(?:/(P|A|M|MM|AM))?\b`)
+var callAreaExpression = regexp.MustCompile(`^[0-9]$`)
 var callsignWorkingConditions = map[string]bool{
 	"P":  true,
 	"A":  true,
@@ -65,6 +67,9 @@ func Parse(s string) (Callsign, error) {
 	if _, ok := callsignWorkingConditions[callsign.Suffix]; ok && callsign.WorkingCondition == "" {
 		callsign.Suffix, callsign.WorkingCondition = callsign.WorkingCondition, callsign.Suffix
 	}
+	if callAreaExpression.MatchString(callsign.Suffix) {
+		callsign.Suffix, callsign.CallArea = "", callsign.Suffix
+	}
 
 	return callsign, nil
 }
@@ -80,6 +85,10 @@ func (callsign Callsign) String() string {
 	if callsign.Suffix != "" {
 		buffer.WriteString("/")
 		buffer.WriteString(callsign.Suffix)
+	}
+	if callsign.CallArea != "" {
+		buffer.WriteString("/")
+		buffer.WriteString(callsign.CallArea)
 	}
 	if callsign.WorkingCondition != "" {
 		buffer.WriteString("/")
