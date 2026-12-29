@@ -1,12 +1,22 @@
 package dxcc
 
 import (
+	"bufio"
+	"bytes"
+	_ "embed"
 	"io"
 	"os/user"
 	"path/filepath"
 
 	"github.com/ftl/localcopy"
 )
+
+//go:embed cty.dat
+var embeddedCtyDat []byte
+
+func EmbeddedPrefixes() (*Prefixes, error) {
+	return Read(bufio.NewReader(bytes.NewReader(embeddedCtyDat)))
+}
 
 // LoadLocal loads a cty.dat file from the local file system.
 func LoadLocal(localFilename string) (*Prefixes, error) {

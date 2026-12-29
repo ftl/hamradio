@@ -153,9 +153,18 @@ func parsePrefixesLine(line string, header dxccHeader) (prefixes []Prefix, lastL
 			prefixes = make([]Prefix, 0, len(values))
 			return
 		}
+		if isPseudoEntry(prefix) {
+			continue
+		}
 		prefixes = append(prefixes, prefix)
 	}
 	return
+}
+
+var pseudoEntryExpression = regexp.MustCompile(`^VER(SION|[0-9]+)$`)
+
+func isPseudoEntry(prefix Prefix) bool {
+	return prefix.NeedsExactMatch && pseudoEntryExpression.MatchString(prefix.Prefix)
 }
 
 func parsePrefix(s string, header dxccHeader) (Prefix, error) {

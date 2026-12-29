@@ -47,7 +47,8 @@ type TimeOffset float64
 func DefaultPrefixes(updateOnDemand bool) (*Prefixes, bool, error) {
 	localFilename, err := LocalFilename()
 	if err != nil {
-		return nil, false, err
+		result, err := EmbeddedPrefixes()
+		return result, false, err
 	}
 
 	updated := false
@@ -56,6 +57,9 @@ func DefaultPrefixes(updateOnDemand bool) (*Prefixes, bool, error) {
 	}
 
 	result, err := LoadLocal(localFilename)
+	if err != nil {
+		result, err = EmbeddedPrefixes()
+	}
 	return result, updated, err
 }
 

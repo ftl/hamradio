@@ -6,6 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/ftl/hamradio/latlon"
 )
 
@@ -133,7 +136,7 @@ func TestParseDXCCEntry(t *testing.T) {
 }
 
 func TestRead(t *testing.T) {
-	file, err := os.Open("./testdata/cty.dat")
+	file, err := os.Open("./cty.dat")
 	if err != nil {
 		t.Errorf("open failed: %v", err)
 		t.FailNow()
@@ -145,7 +148,25 @@ func TestRead(t *testing.T) {
 	if err != nil {
 		t.Errorf("parsing failed: %v", err)
 	}
-	if len(prefixes.items) != 5517 {
-		t.Errorf("expected 5517, but got %d prefixes in file", len(prefixes.items))
+	if len(prefixes.items) != 7631 {
+		t.Errorf("expected 7631, but got %d prefixes in file", len(prefixes.items))
 	}
+}
+
+func TestRead_DropsPseudoEntries(t *testing.T) {
+	in := bufio.NewReader(strings.NewReader("Mali:                     35:  46:  AF:   18.00:     2.58:     0.0:  TZ:\n    TZ,=VERSION,=VER20261224;\n"))
+
+	prefixes, err := Read(in)
+	require.NoError(t, err)
+
+	assert.Contains(t, prefixes.items, "TZ")
+	assert.NotContains(t, prefixes.items, "VERSION")
+	assert.NotContains(t, prefixes.items, "VER20261224")
+}
+
+func TestEmbeddedPrefixes(t *testing.T) {
+	prefixes, err := EmbeddedPrefixes()
+	require.NoError(t, err)
+
+	assert.Len(t, prefixes.items, 7631)
 }
